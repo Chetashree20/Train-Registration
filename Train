@@ -1,0 +1,58 @@
+pipeline {
+    agent any
+
+    environment {
+        MAVEN_HOME = '/mnt/apache-maven-3.9.12'
+        TOMCAT_HOME = '/mnt/server/apache-tomcat-10.1.50'
+    }
+
+    stages {
+        // 1️⃣ Clone the project from GitHub
+        stage('Clone Repository') {
+            steps {
+                echo 'Cloning GitHub repository...'
+                git branch: 'master',
+                    url: 'https://github.com/Harsh-GitHub-Journey/Train-Ticket-Reservation-System.git'
+            }
+        }
+
+        // 2️⃣ Build the project using Maven
+        stage('Build with Maven') {
+            steps {
+                echo 'Running Maven build...'
+                sh """
+                    ${MAVEN_HOME}/bin/mvn clean package
+                """
+            }
+        }
+
+        // 3️⃣ Archive the generated WAR for Jenkins artifacts
+        stage('Archive WAR') {
+            steps {
+                echo 'Archiving WAR for reference...'
+                archiveArtifacts artifacts: 'target/*.war', fingerprint: true
+            }
+        }
+
+        // 4️⃣ Deploy WAR to Tomcat
+        stage('Deploy to Tomcat') {
+            steps {
+                echo 'Deploying WAR to Tomcat server...'
+                sh """
+                    cp target/*.war ${TOMCAT_HOME}/webapps/
+                    ${TOMCAT_HOME}/bin/shutdown.sh || true
+                    ${TOMCAT_HOME}/bin/startup.sh
+                """
+            }
+        }
+    }
+
+    post {
+        success {
+            echo '✅ Build and Deployment SUCCESS!'
+        }
+        failure {
+            echo '❌ Build or Deployment FAILED!'
+        }
+    }
+}
